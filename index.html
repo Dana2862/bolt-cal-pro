@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>螺栓載荷與工程計算助手</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .input-yellow { background-color: #fef9c3; border-color: #fde047; }
+        .input-yellow:focus { background-color: #fef08a; border-color: #eab308; outline: none; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans min-h-screen pb-12">
+
+    <!-- Header -->
+    <header class="bg-slate-800 text-white p-4 shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                ⚙️ 螺栓工程計算助手
+            </h1>
+            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">v1.0 Pro</span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="max-w-4xl mx-auto mt-4 px-4">
+        
+        <!-- Tab Navigation -->
+        <div class="flex border-b border-slate-300 bg-white rounded-t-lg overflow-x-auto">
+            <button onclick="switchTab('tab1')" id="btn-tab1" class="tab-btn px-5 py-3 font-semibold text-blue-600 border-b-2 border-blue-600 transition">1. 扭矩與載荷換算</button>
+            <button onclick="switchTab('tab2')" id="btn-tab2" class="tab-btn px-5 py-3 font-semibold text-slate-500 border-b-2 border-transparent hover:text-blue-600 transition">2. 液壓拉伸器計算</button>
+            <button onclick="switchTab('tab3')" id="btn-tab3" class="tab-btn px-5 py-3 font-semibold text-slate-500 border-b-2 border-transparent hover:text-blue-600 transition">3. 墊片應力與預緊力</button>
+        </div>
+
+        <!-- Tab 1: 扭矩與載荷換算 -->
+        <section id="tab1" class="tab-content bg-white p-6 rounded-b-lg shadow-sm">
+            <div class="mb-4 p-3 bg-amber-50 border-l-4 border-amber-400 text-amber-800 text-sm rounded">
+                💡 <b>使用說明：</b> 黃色輸入框為可自訂變數。摩擦係數 $K$ 對鎖固力影響極大（無墊片/乾式鎖固 $K$ 常達 $0.2 \sim 0.4$）。
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Inputs -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">螺栓規格與材質設定</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">d 螺栓外徑 (mm)</label>
+                        <input type="number" id="t1_d" value="20" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab1()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">P 螺栓牙距 (mm)</label>
+                        <input type="number" id="t1_p" value="2.5" step="0.1" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab1()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">螺栓降伏強度 (MPa)</label>
+                        <input type="number" id="t1_yield" value="640" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab1()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">目標降伏強度百分比 (%)</label>
+                        <input type="number" id="t1_pct" value="70" step="1" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab1()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">K 摩擦係數</label>
+                        <input type="number" id="t1_k" value="0.30" step="0.01" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab1()">
+                    </div>
+                </div>
+
+                <!-- Outputs -->
+                <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">計算結果分析</h3>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">螺栓有效直徑 ($d_e$)</span>
+                        <span id="t1_de" class="font-mono font-bold text-slate-800">17.65 mm</span>
+                    </div>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">螺栓有效應力面積 ($A_e$)</span>
+                        <span id="t1_ae" class="font-mono font-bold text-slate-800">244.79 mm²</span>
+                    </div>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">100% 降伏極限載荷</span>
+                        <span id="t1_f100" class="font-mono font-bold text-slate-800">156.67 kN</span>
+                    </div>
+
+                    <div class="p-3 bg-blue-50 border border-blue-200 rounded-lg">
+                        <div class="text-xs text-blue-600 font-semibold uppercase">目標預緊載荷力</div>
+                        <div id="t1_f_target" class="text-xl font-bold text-blue-900 mt-0.5">109.67 kN</div>
+                    </div>
+
+                    <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-lg">
+                        <div class="text-xs text-emerald-600 font-semibold uppercase">指定強度所需鎖固扭矩</div>
+                        <div id="t1_torque" class="text-2xl font-bold text-emerald-800 mt-0.5">658.01 Nm</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 2: 液壓拉伸器計算 -->
+        <section id="tab2" class="tab-content bg-white p-6 rounded-b-lg shadow-sm hidden">
+            <div class="mb-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-blue-800 text-sm rounded">
+                💡 <b>計算邏輯：</b> 當計算載荷傳遞係數 (LTF) 低於 $1.10$ 時，系統將自動以基準值 $1.10$ 計算補償拉伸力。
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Inputs -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">拉伸參數輸入</h3>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">螺栓直徑 d (mm)</label>
+                        <input type="number" id="t2_d" value="42" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab2()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">螺栓有效拉伸長度 L (mm)</label>
+                        <input type="number" id="t2_l" value="422" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab2()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">需求螺栓載荷 F (N)</label>
+                        <input type="number" id="t2_f" value="519300" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab2()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">拉伸器液壓活塞面積 (mm²)</label>
+                        <input type="number" id="t2_area" value="6670" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab2()">
+                    </div>
+                </div>
+
+                <!-- Outputs -->
+                <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">拉伸與液壓輸出</h3>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">理論載荷傳遞係數 (LTF)</span>
+                        <span id="t2_ltf_raw" class="font-mono font-bold text-slate-800">1.1095</span>
+                    </div>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">採計載荷傳遞係數 (Max ≥ 1.1)</span>
+                        <span id="t2_ltf_used" class="font-mono font-bold text-blue-600">1.1095</span>
+                    </div>
+
+                    <div class="p-3 bg-purple-50 border border-purple-200 rounded-lg">
+                        <div class="text-xs text-purple-600 font-semibold uppercase">計算所需實際拉伸力</div>
+                        <div id="t2_ftension" class="text-xl font-bold text-purple-900 mt-0.5">576.18 kN</div>
+                    </div>
+
+                    <div class="p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+                        <div class="text-xs text-indigo-600 font-semibold uppercase">泵浦所需設定壓力</div>
+                        <div id="t2_pump_bar" class="text-2xl font-bold text-indigo-800 mt-0.5">863.8 Bar</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tab 3: 墊片應力與預緊力 -->
+        <section id="tab3" class="tab-content bg-white p-6 rounded-b-lg shadow-sm hidden">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Inputs -->
+                <div class="space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">墊片與法蘭設定</h3>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">墊片外徑 (mm)</label>
+                        <input type="number" id="t3_dout" value="1593" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab3()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">墊片內徑 (mm)</label>
+                        <input type="number" id="t3_din" value="1553" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab3()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">法蘭螺栓總數量 (PCS)</label>
+                        <input type="number" id="t3_bolts" value="32" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab3()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">單根螺栓實際預緊載荷 (N)</label>
+                        <input type="number" id="t3_fbolt" value="109668" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab3()">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600">墊片最低建議安裝應力 (MPa)</label>
+                        <input type="number" id="t3_min_stress" value="28" class="input-yellow w-full p-2 border rounded mt-1 font-semibold" oninput="calcTab3()">
+                    </div>
+                </div>
+
+                <!-- Outputs -->
+                <div class="bg-slate-50 p-5 rounded-lg border border-slate-200 space-y-4">
+                    <h3 class="font-bold text-lg text-slate-700 border-b pb-2">墊片面壓分析</h3>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">墊片實際接觸面積</span>
+                        <span id="t3_area" class="font-mono font-bold text-slate-800">98,834.7 mm²</span>
+                    </div>
+
+                    <div class="flex justify-between items-center py-1 border-b">
+                        <span class="text-sm text-slate-600">總法蘭夾緊總力</span>
+                        <span id="t3_total_f" class="font-mono font-bold text-slate-800">3,509.38 kN</span>
+                    </div>
+
+                    <div class="p-3 bg-teal-50 border border-teal-200 rounded-lg">
+                        <div class="text-xs text-teal-600 font-semibold uppercase">螺栓預緊力作用於墊片之實際面壓</div>
+                        <div id="t3_gasket_stress" class="text-2xl font-bold text-teal-800 mt-0.5">35.51 MPa</div>
+                    </div>
+
+                    <div id="t3_status_card" class="p-3 rounded-lg border">
+                        <div id="t3_status_title" class="text-xs font-semibold uppercase">密封安全性評估</div>
+                        <div id="t3_status_desc" class="text-sm font-bold mt-1">評估中...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('text-blue-600', 'border-blue-600');
+                el.classList.add('text-slate-500', 'border-transparent');
+            });
+
+            document.getElementById(tabId).classList.remove('hidden');
+            const activeBtn = document.getElementById('btn-' + tabId);
+            activeBtn.classList.add('text-blue-600', 'border-blue-600');
+            activeBtn.classList.remove('text-slate-500', 'border-transparent');
+        }
+
+        function calcTab1() {
+            const d = parseFloat(document.getElementById('t1_d').value) || 0;
+            const p = parseFloat(document.getElementById('t1_p').value) || 0;
+            const yieldStr = parseFloat(document.getElementById('t1_yield').value) || 0;
+            const pct = (parseFloat(document.getElementById('t1_pct').value) || 0) / 100;
+            const k = parseFloat(document.getElementById('t1_k').value) || 0;
+
+            const de = d - (0.938194 * p);
+            const ae = (Math.PI / 4) * Math.pow(de, 2);
+            const f100 = ae * yieldStr;
+            const fTarget = f100 * pct;
+            const torque = (k * d * fTarget) / 1000;
+
+            document.getElementById('t1_de').innerText = de.toFixed(2) + ' mm';
+            document.getElementById('t1_ae').innerText = ae.toFixed(2) + ' mm²';
+            document.getElementById('t1_f100').innerText = (f100 / 1000).toFixed(2) + ' kN';
+            document.getElementById('t1_f_target').innerText = (fTarget / 1000).toFixed(2) + ' kN';
+            document.getElementById('t1_torque').innerText = torque.toFixed(2) + ' Nm';
+        }
+
+        function calcTab2() {
+            const d = parseFloat(document.getElementById('t2_d').value) || 0;
+            const l = parseFloat(document.getElementById('t2_l').value) || 0;
+            const fReq = parseFloat(document.getElementById('t2_f').value) || 0;
+            const area = parseFloat(document.getElementById('t2_area').value) || 0;
+
+            const ltfRaw = 1 + (d / l);
+            const ltfUsed = Math.max(ltfRaw, 1.10);
+            const fTension = fReq * ltfUsed;
+            const pumpBar = area > 0 ? (fTension / area) * 10 : 0;
+
+            document.getElementById('t2_ltf_raw').innerText = ltfRaw.toFixed(4);
+            document.getElementById('t2_ltf_used').innerText = ltfUsed.toFixed(4);
+            document.getElementById('t2_ftension').innerText = (fTension / 1000).toFixed(2) + ' kN';
+            document.getElementById('t2_pump_bar').innerText = pumpBar.toFixed(1) + ' Bar';
+        }
+
+        function calcTab3() {
+            const dOut = parseFloat(document.getElementById('t3_dout').value) || 0;
+            const dIn = parseFloat(document.getElementById('t3_din').value) || 0;
+            const bolts = parseFloat(document.getElementById('t3_bolts').value) || 0;
+            const fBolt = parseFloat(document.getElementById('t3_fbolt').value) || 0;
+            const minStress = parseFloat(document.getElementById('t3_min_stress').value) || 0;
+
+            const area = (Math.PI / 4) * (Math.pow(dOut, 2) - Math.pow(dIn, 2));
+            const totalF = bolts * fBolt;
+            const stress = area > 0 ? totalF / area : 0;
+
+            document.getElementById('t3_area').innerText = area.toLocaleString('en-US', {maximumFractionDigits: 1}) + ' mm²';
+            document.getElementById('t3_total_f').innerText = (totalF / 1000).toFixed(2) + ' kN';
+            document.getElementById('t3_gasket_stress').innerText = stress.toFixed(2) + ' MPa';
+
+            const statusCard = document.getElementById('t3_status_card');
+            const statusDesc = document.getElementById('t3_status_desc');
+
+            if (stress >= minStress) {
+                statusCard.className = "p-3 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-800";
+                statusDesc.innerText = `✓ 面壓充足（${stress.toFixed(1)} MPa ≥ 最低需求 ${minStress} MPa）`;
+            } else {
+                statusCard.className = "p-3 rounded-lg border bg-rose-50 border-rose-300 text-rose-800";
+                statusDesc.innerText = `⚠️ 面壓不足！洩漏風險高（${stress.toFixed(1)} MPa < 最低需求 ${minStress} MPa）`;
+            }
+        }
+
+        // Init
+        calcTab1();
+        calcTab2();
+        calcTab3();
+    </script>
+</body>
+</html>

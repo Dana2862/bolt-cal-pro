@@ -4,6 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>螺栓載荷與工程計算助手</title>
+    
+    <!-- 移動端 Web App 支援 -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#1e293b">
+    
+    <!-- 圖示設定 -->
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e293b'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='%23fde047'>⚙️</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e293b'/><text x='50' y='65' font-size='50' text-anchor='middle' fill='%23fde047'>⚙️</text></svg>">
+
+    <!-- 內嵌 PWA Manifest 設定 -->
+    <link rel="manifest" href='data:application/manifest+json,{"name":"螺栓工程計算助手","short_name":"螺栓計算","start_url":"./index.html","display":"standalone","background_color":"#1e293b","theme_color":"#1e293b","icons":[{"src":"data:image/svg+xml,<svg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27><rect width=%27100%27 height=%27100%27 rx=%2720%27 fill=%27%231e293b%27/><text x=%2750%27 y=%2765%27 font-size=%2750%27 text-anchor=%27middle%27 fill=%27%23fde047%27>⚙️</text></svg>","sizes":"512x512","type":"image/svg+xml"}]}'>
+
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         .input-yellow { background-color: #fef9c3; border-color: #fde047; }
@@ -18,7 +32,7 @@
             <h1 class="text-xl font-bold flex items-center gap-2">
                 ⚙️ 螺栓工程計算助手
             </h1>
-            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">v1.0 Pro</span>
+            <span class="text-xs bg-slate-700 px-2.5 py-1 rounded-full text-slate-300">v1.1 PWA</span>
         </div>
     </header>
 
@@ -35,7 +49,7 @@
         <!-- Tab 1: 扭矩與載荷換算 -->
         <section id="tab1" class="tab-content bg-white p-6 rounded-b-lg shadow-sm">
             <div class="mb-4 p-3 bg-amber-50 border-l-4 border-amber-400 text-amber-800 text-sm rounded">
-                💡 <b>使用說明：</b> 黃色輸入框為可自訂變數。摩擦係數 $K$ 對鎖固力影響極大（無墊片/乾式鎖固 $K$ 常達 $0.2 \sim 0.4$）。
+                💡 <b>使用說明：</b> 黃色輸入框為可自訂變數。摩擦係數 K 對鎖固力影響極大（無墊片/乾式鎖固 K 常達 0.2 ~ 0.4）。
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -74,12 +88,12 @@
                     <h3 class="font-bold text-lg text-slate-700 border-b pb-2">計算結果分析</h3>
 
                     <div class="flex justify-between items-center py-1 border-b">
-                        <span class="text-sm text-slate-600">螺栓有效直徑 ($d_e$)</span>
+                        <span class="text-sm text-slate-600">螺栓有效直徑 (de)</span>
                         <span id="t1_de" class="font-mono font-bold text-slate-800">17.65 mm</span>
                     </div>
 
                     <div class="flex justify-between items-center py-1 border-b">
-                        <span class="text-sm text-slate-600">螺栓有效應力面積 ($A_e$)</span>
+                        <span class="text-sm text-slate-600">螺栓有效應力面積 (Ae)</span>
                         <span id="t1_ae" class="font-mono font-bold text-slate-800">244.79 mm²</span>
                     </div>
 
@@ -104,7 +118,7 @@
         <!-- Tab 2: 液壓拉伸器計算 -->
         <section id="tab2" class="tab-content bg-white p-6 rounded-b-lg shadow-sm hidden">
             <div class="mb-4 p-3 bg-blue-50 border-l-4 border-blue-400 text-blue-800 text-sm rounded">
-                💡 <b>計算邏輯：</b> 當計算載荷傳遞係數 (LTF) 低於 $1.10$ 時，系統將自動以基準值 $1.10$ 計算補償拉伸力。
+                💡 <b>計算邏輯：</b> 當計算載荷傳遞係數 (LTF) 低於 1.10 時，系統將自動以基準值 1.10 計算補償拉伸力。
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
